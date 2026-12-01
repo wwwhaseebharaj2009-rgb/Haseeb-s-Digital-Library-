@@ -1,0 +1,8 @@
+{
+  "name": "Haseeb's Digital Library — MDCAT BLAZE",
+  "description": "Ignite Your Potential — Centralized educational digital library and academic portal for MDCAT preparation, textbooks, past papers, study materials, and announcements. Created by Muhammad Haseeb.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

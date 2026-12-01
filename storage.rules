@@ -1,0 +1,144 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny catch-all
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperOwner() {
+      return isSignedIn() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'www.haseebharaj2009@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isSuperOwner() ||
+        firestore.exists(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/admins/$(request.auth.uid)) ||
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid)) ||
+        (firestore.exists(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/users/$(request.auth.uid)) &&
+         firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // Check active unexpired student entitlement, owner-granted free rule, or active subscription
+    function hasPremiumProductStorageAccess(productId) {
+      return isSuperOwner() || (
+        isSignedIn() && (
+          // Active purchased or owner-assigned entitlement
+          (firestore.exists(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/userEntitlements/$(request.auth.uid + '__' + productId)) &&
+           firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/userEntitlements/$(request.auth.uid + '__' + productId)).data.status == 'active' &&
+           (firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/userEntitlements/$(request.auth.uid + '__' + productId)).data.expiresAtMs == 0 ||
+            request.time.toMillis() < firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/userEntitlements/$(request.auth.uid + '__' + productId)).data.expiresAtMs)) ||
+          // Explicit student-specific free / complimentary access rule
+          (firestore.exists(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/studentProductRules/$(request.auth.uid + '__' + productId)) &&
+           firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/studentProductRules/$(request.auth.uid + '__' + productId)).data.visibility != 'hide' &&
+           firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/studentProductRules/$(request.auth.uid + '__' + productId)).data.accessMode in ['free', 'complimentary'] &&
+           (!firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/studentProductRules/$(request.auth.uid + '__' + productId)).data.keys().hasAny(['expiresAtMs']) ||
+            firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/studentProductRules/$(request.auth.uid + '__' + productId)).data.expiresAtMs == 0 ||
+            request.time.toMillis() < firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/studentProductRules/$(request.auth.uid + '__' + productId)).data.expiresAtMs)) ||
+          // Active subscription including this product
+          (firestore.exists(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/subscriptions/$(request.auth.uid)) &&
+           firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/subscriptions/$(request.auth.uid)).data.status == 'active' &&
+           productId in firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/subscriptions/$(request.auth.uid)).data.includedProductIds &&
+           (firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/subscriptions/$(request.auth.uid)).data.expiresAtMs == 0 ||
+            request.time.toMillis() < firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/subscriptions/$(request.auth.uid)).data.expiresAtMs)) ||
+          // Free public store product (when not overridden or hidden for student)
+          (firestore.exists(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/products/$(productId)) &&
+           firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/products/$(productId)).data.published == true &&
+           firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/products/$(productId)).data.available == true &&
+           firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/products/$(productId)).data.pricingMode == 'free' &&
+           firestore.get(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/products/$(productId)).data.visibilityMode == 'all_students' &&
+           !firestore.exists(/databases/ai-studio-74ecbb71-0bbc-4ccd-bdbb-b03935ca3241/documents/studentProductRules/$(request.auth.uid + '__' + productId)))
+        )
+      );
+    }
+
+    // PRIVATE PREMIUM FILES (Never publicly readable; strictly entitlement-validated)
+    match /premium/files/{productId}/{fileName} {
+      allow read: if hasPremiumProductStorageAccess(productId);
+      allow create, update: if isSuperOwner() &&
+        request.resource != null &&
+        request.resource.size <= 500 * 1024 * 1024 &&
+        request.resource.contentType.matches('(application/pdf|image/.*|audio/.*|video/.*|text/.*|application/zip)');
+      allow delete: if isSuperOwner();
+    }
+
+    // PREMIUM STORE PRODUCT COVERS (max 10 MB images)
+    match /premium/covers/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isSuperOwner() &&
+        request.resource != null &&
+        request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+      allow delete: if isSuperOwner();
+    }
+
+    // PRIVATE PAYMENT VERIFICATION RECEIPTS (strictly readable only by submitting student or Super Owner)
+    match /payment_receipts/{userId}/{requestId}/{fileName} {
+      allow read: if isSuperOwner() || (isSignedIn() && request.auth.uid == userId);
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource != null &&
+        request.resource.size <= 15 * 1024 * 1024 &&
+        request.resource.contentType.matches('(image/.*|application/pdf)');
+      allow delete: if isSuperOwner();
+    }
+
+    // Admin PDF study materials & books (resumable large upload)
+    match /books/pdfs/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() &&
+        request.resource != null &&
+        request.resource.contentType == 'application/pdf';
+      allow delete: if isAdmin();
+    }
+
+    // Student contribution PDF uploads awaiting review
+    match /contributions/pdfs/{userId}/{fileName} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource != null &&
+        request.resource.contentType == 'application/pdf';
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // Book cover images (max 10 MB, image formats only)
+    match /books/covers/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() &&
+        request.resource != null &&
+        request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+      allow delete: if isAdmin();
+    }
+
+    // Student community multimedia: voice notes, video, images, and study documents
+    match /community/media/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource != null &&
+        request.resource.contentType.matches('(image/.*|audio/.*|video/.*|application/pdf|application/msword|application/rtf|application/vnd\\..*|text/.*)');
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // Student community profile pictures (max 10 MB, image formats only)
+    match /community/avatars/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource != null &&
+        request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+  }
+}

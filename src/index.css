@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, sans-serif;
+    --surface-canvas: #F6FAF8;
+    --surface-card: #FFFFFF;
+    --surface-subtle: #F8FAFC;
+    --surface-border: #E2E8F0;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-canvas: #0B1120;
+    --surface-card: #111827;
+    --surface-subtle: #1E293B;
+    --surface-border: #334155;
+    --text-primary: #F1F5F9;
+    --text-secondary: #CBD5E1;
+  }
+
+  html[data-theme="study"] {
+    color-scheme: light;
+    --surface-canvas: #FAF6EB;
+    --surface-card: #FFFFFF;
+    --surface-subtle: #F3ECD8;
+    --surface-border: #64748B;
+    --text-primary: #090D16;
+    --text-secondary: #1E293B;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "zero" 0;
+  }
+}
+
+/* Dark Mode Adaptive Surfaces */
+html[data-theme="dark"] .app-shell-canvas {
+  background-color: #0B1120;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] header.sticky {
+  background-color: rgba(15, 23, 42, 0.94);
+  border-color: #334155;
+}
+
+html[data-theme="dark"] footer {
+  background-color: #0F172A;
+  border-color: #334155;
+}
+
+html[data-theme="dark"] main .bg-white,
+html[data-theme="dark"] header .bg-white {
+  background-color: #111827;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] main .bg-slate-50,
+html[data-theme="dark"] main .bg-slate-50\/70,
+html[data-theme="dark"] main .bg-slate-50\/60,
+html[data-theme="dark"] main .bg-slate-100 {
+  background-color: #1E293B;
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] main .bg-emerald-50,
+html[data-theme="dark"] main .bg-emerald-50\/70,
+html[data-theme="dark"] main .bg-emerald-50\/50 {
+  background-color: rgba(6, 78, 59, 0.35);
+  color: #D1FAE5;
+}
+
+html[data-theme="dark"] main .bg-amber-50 {
+  background-color: rgba(120, 53, 15, 0.32);
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] main .border-slate-200,
+html[data-theme="dark"] main .border-slate-300,
+html[data-theme="dark"] main .border-slate-100,
+html[data-theme="dark"] header .border-slate-200 {
+  border-color: #334155;
+}
+
+html[data-theme="dark"] main .text-slate-900,
+html[data-theme="dark"] header .text-slate-900,
+html[data-theme="dark"] header .text-emerald-950 {
+  color: #F8FAFC;
+}
+
+html[data-theme="dark"] main .text-slate-800,
+html[data-theme="dark"] header .text-slate-800 {
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] main .text-slate-700,
+html[data-theme="dark"] header .text-slate-700,
+html[data-theme="dark"] main .text-slate-600,
+html[data-theme="dark"] header .text-slate-600 {
+  color: #CBD5E1;
+}
+
+html[data-theme="dark"] main .text-slate-500,
+html[data-theme="dark"] main .text-slate-400 {
+  color: #94A3B8;
+}
+
+html[data-theme="dark"] main .text-emerald-950,
+html[data-theme="dark"] main .text-emerald-900,
+html[data-theme="dark"] main .text-emerald-800 {
+  color: #6EE7B7;
+}
+
+html[data-theme="dark"] main input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] main select,
+html[data-theme="dark"] main textarea {
+  background-color: #0F172A;
+  color: #F8FAFC;
+  border-color: #475569;
+}
+
+html[data-theme="dark"] main input::placeholder,
+html[data-theme="dark"] main textarea::placeholder {
+  color: #94A3B8;
+}
+
+/* High-Contrast Study Mode */
+html[data-theme="study"] .app-shell-canvas {
+  background-color: #FAF6EB;
+  color: #090D16;
+}
+
+html[data-theme="study"] header.sticky {
+  background-color: #FFFDF7;
+  border-bottom: 2px solid #065F46;
+}
+
+html[data-theme="study"] main .bg-white {
+  background-color: #FFFFFF;
+}
+
+html[data-theme="study"] main .border-slate-200,
+html[data-theme="study"] main .border-slate-300 {
+  border-color: #64748B;
+}
+
+html[data-theme="study"] main .text-slate-600,
+html[data-theme="study"] main .text-slate-500 {
+  color: #1E293B;
+}
+
+html[data-theme="study"] main .text-slate-900,
+html[data-theme="study"] main .text-slate-800 {
+  color: #090D16;
+}
+
+html[data-theme="study"] main input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="study"] main select,
+html[data-theme="study"] main textarea {
+  border: 1.5px solid #334155;
+  color: #090D16;
+}
+
+html[data-theme="study"] :focus-visible {
+  outline: 3px solid #065F46;
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
